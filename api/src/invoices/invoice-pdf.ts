@@ -87,7 +87,7 @@ export function buildInvoicePdf(
     .fontSize(9)
     .fillColor("#475569")
     .text(
-      `${companyAddressLines(seller).join(", ")}\nTelephone: ${seller.phoneDisplay} · Whatsapp: ${seller.whatsappDisplay}`,
+      `${companyAddressLines(seller).join(", ")}\nTelephone: ${seller.phoneDisplay} · Whatsapp: ${seller.whatsappDisplay}\nVAT Registration Number: ${seller.vatNumber}`,
       { width: contentWidth * 0.55 },
     );
 
@@ -403,7 +403,7 @@ export function buildInvoicePdf(
   doc.moveDown(0.8);
   doc
     .fontSize(7.5)
-    .text(`Company Registration number: ${seller.companyNo}\nVAT Registration Number: ${seller.vatNumber}${seller.eoriNumber ? `\nEORI Number: ${seller.eoriNumber}` : ""}`, MARGIN, doc.y, {
+    .text(`Company Registration number: ${seller.companyNo}${seller.eoriNumber ? `\nEORI Number: ${seller.eoriNumber}` : ""}`, MARGIN, doc.y, {
       width: contentWidth,
     });
 

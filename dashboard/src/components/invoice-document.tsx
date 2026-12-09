@@ -124,6 +124,8 @@ export function InvoiceDocument({
             {addressLines(seller).join(", ")}
             <br />
             Telephone: {seller.phoneDisplay} · Whatsapp: {seller.whatsappDisplay}
+            <br />
+            VAT Registration Number: {seller.vatNumber}
           </p>
         </div>
         <div className="text-right">
@@ -621,8 +623,6 @@ export function InvoiceDocument({
         </ol>
         <p className="mt-6">
           Company Registration number: {seller.companyNo}
-          <br />
-          VAT Registration Number: {seller.vatNumber}
           {seller.eoriNumber ? (
             <>
               <br />
