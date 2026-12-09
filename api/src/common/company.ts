@@ -1,7 +1,7 @@
 import type { PrintCurrency } from "./money";
 
-// Echo Logic prints Atlantic's company/VAT/EORI numbers. Supreme Retail shares
-// the company/EORI numbers but overrides the VAT number with its own.
+// Echo Logic prints Atlantic's company/VAT/EORI numbers. Supreme Retail
+// overrides them with its own (and has no EORI yet).
 const REGISTRATION = {
   companyNo: "NI742244",
   vatNumber: "GB048681389",
@@ -41,8 +41,10 @@ export const supremeRetail = {
   tradingName: "Supreme Retail Solutions LTD",
   shortName: "Supreme Retail",
   ...REGISTRATION,
-  // Supreme Retail's own VAT registration; company/EORI numbers are still Atlantic's.
+  // Supreme Retail's own registration; it has no EORI number yet.
+  companyNo: "16445997",
   vatNumber: "GB529745552",
+  eoriNumber: null as string | null,
   address: {
     line1: "9 Coverdale Way",
     line2: "",

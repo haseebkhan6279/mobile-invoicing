@@ -403,7 +403,7 @@ export function buildInvoicePdf(
   doc.moveDown(0.8);
   doc
     .fontSize(7.5)
-    .text(`Company Registration number: ${seller.companyNo}\nEORI Number: ${seller.eoriNumber}`, MARGIN, doc.y, {
+    .text(`Company Registration number: ${seller.companyNo}${seller.eoriNumber ? `\nEORI Number: ${seller.eoriNumber}` : ""}`, MARGIN, doc.y, {
       width: contentWidth,
     });
 

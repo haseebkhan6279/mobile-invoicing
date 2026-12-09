@@ -621,8 +621,12 @@ export function InvoiceDocument({
         </ol>
         <p className="mt-6">
           Company Registration number: {seller.companyNo}
-          <br />
-          EORI Number: {seller.eoriNumber}
+          {seller.eoriNumber ? (
+            <>
+              <br />
+              EORI Number: {seller.eoriNumber}
+            </>
+          ) : null}
         </p>
       </div>
     </div>
