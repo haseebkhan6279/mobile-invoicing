@@ -212,6 +212,8 @@ export function CreditNoteDocument({
         </ol>
         <p className="mt-6">
           Company Registration number: {seller.companyNo}
+          <br />
+          VAT Registration Number: {seller.vatNumber}
           {seller.eoriNumber ? (
             <>
               <br />
