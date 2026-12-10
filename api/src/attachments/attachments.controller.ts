@@ -1,3 +1,4 @@
+import { PermissionModuleOf } from "../permissions/permissions.decorator";
 import {
   BadRequestException,
   Body,
@@ -22,6 +23,7 @@ const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 
 @Controller("attachments")
 @UseGuards(JwtAuthGuard)
+@PermissionModuleOf("attachments")
 export class AttachmentsController {
   constructor(private attachments: AttachmentsService) {}
 

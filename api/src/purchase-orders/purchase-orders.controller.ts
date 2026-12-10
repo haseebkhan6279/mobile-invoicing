@@ -1,3 +1,4 @@
+import { PermissionModuleOf } from "../permissions/permissions.decorator";
 import {
   BadRequestException,
   Body,
@@ -25,6 +26,7 @@ const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 
 @Controller("purchase-orders")
 @UseGuards(JwtAuthGuard)
+@PermissionModuleOf("purchase_orders")
 export class PurchaseOrdersController {
   constructor(
     private purchaseOrders: PurchaseOrdersService,

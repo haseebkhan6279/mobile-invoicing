@@ -1,3 +1,4 @@
+import { PermissionModuleOf, AuthenticatedOnly } from "../permissions/permissions.decorator";
 import { Body, Controller, Get, Post, Query, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
@@ -8,6 +9,7 @@ type ReqUser = { id?: string; email?: string; name?: string };
 
 @Controller("activity-logs")
 @UseGuards(JwtAuthGuard)
+@PermissionModuleOf("activity_logs")
 export class ActivityLogsController {
   constructor(private logs: ActivityLogsService) {}
 
@@ -16,6 +18,7 @@ export class ActivityLogsController {
     return this.logs.list(query);
   }
 
+  @AuthenticatedOnly()
   @Post()
   ingest(@Body() dto: CreateActivityLogDto, @Req() req: Request & { user?: ReqUser }) {
     const forwarded = req.headers["x-forwarded-for"];

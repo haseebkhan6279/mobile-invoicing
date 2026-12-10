@@ -1,3 +1,4 @@
+import { PermissionModuleOf, AuthenticatedOnly } from "../permissions/permissions.decorator";
 import { Body, Controller, Delete, Get, Param, Post, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { LookupsService } from "./lookups.service";
@@ -5,9 +6,11 @@ import { CreateColorDto, CreateGradeDto } from "./dto/lookups.dto";
 
 @Controller("lookups")
 @UseGuards(JwtAuthGuard)
+@PermissionModuleOf("settings")
 export class LookupsController {
   constructor(private lookups: LookupsService) {}
 
+  @AuthenticatedOnly()
   @Get()
   getLookups() {
     return this.lookups.getLookups();

@@ -1,3 +1,4 @@
+import { PermissionModuleOf, RequirePermission } from "../permissions/permissions.decorator";
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { StockService } from "./stock.service";
@@ -5,6 +6,7 @@ import { ReceiveStockDto, UpdateStockUnitDto, UpdateStockUnitImeiDto } from "./d
 
 @Controller("stock")
 @UseGuards(JwtAuthGuard)
+@PermissionModuleOf("stock")
 export class StockController {
   constructor(private stock: StockService) {}
 
@@ -24,12 +26,14 @@ export class StockController {
   }
 
   // Used by the invoice barcode scanner (HID / ScanAvenger).
+  @RequirePermission(["stock", "invoices", "purchase_orders", "returns"], "view")
   @Get("by-imei")
   lookupByImei(@Query("imei") imei = "") {
     return this.stock.lookupByImei(imei);
   }
 
   // Used by the dashboard's invoice line builder (typeahead IMEI picker).
+  @RequirePermission(["stock", "invoices", "purchase_orders", "returns"], "view")
   @Get("available-imeis")
   availableImeis(
     @Query("productName") productName = "",
@@ -45,6 +49,7 @@ export class StockController {
   }
 
   // Used by the dashboard's invoice line builder (product name typeahead).
+  @RequirePermission(["stock", "invoices", "purchase_orders", "returns"], "view")
   @Get("search-products")
   searchProducts(@Query("q") q = "") {
     return this.stock.searchStockProducts(q);
@@ -52,6 +57,7 @@ export class StockController {
 
   // Product name typeahead for line editors: every name seen in stock,
   // invoices and purchase orders, not only what is currently in stock.
+  @RequirePermission(["stock", "invoices", "purchase_orders", "returns"], "view")
   @Get("product-names")
   productNames(@Query("q") q = "") {
     return this.stock.searchProductNames(q);

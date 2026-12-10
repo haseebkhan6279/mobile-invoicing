@@ -1,3 +1,4 @@
+import { PermissionModuleOf, RequirePermission } from "../permissions/permissions.decorator";
 import {
   Body,
   Controller,
@@ -30,14 +31,17 @@ import {
 
 @Controller("invoices")
 @UseGuards(JwtAuthGuard)
+@PermissionModuleOf("invoices")
 export class InvoicesController {
   constructor(private invoices: InvoicesService) {}
 
+  @RequirePermission(["invoices", "returns", "shipments"], "view")
   @Get()
   findAll(@Query("status") status?: string, @Query("currency") currency?: string) {
     return this.invoices.listInvoices(status, currency);
   }
 
+  @RequirePermission(["invoices", "returns", "shipments"], "view")
   @Get(":id")
   findOne(@Param("id") id: string) {
     return this.invoices.getInvoice(id);

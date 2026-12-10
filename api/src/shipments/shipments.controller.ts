@@ -1,3 +1,4 @@
+import { PermissionModuleOf } from "../permissions/permissions.decorator";
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { ShipmentsService } from "./shipments.service";
@@ -5,6 +6,7 @@ import { CreateShipmentDto, UpdateShipmentDto } from "./dto/shipment.dto";
 
 @Controller("shipments")
 @UseGuards(JwtAuthGuard)
+@PermissionModuleOf("shipments")
 export class ShipmentsController {
   constructor(private shipments: ShipmentsService) {}
 

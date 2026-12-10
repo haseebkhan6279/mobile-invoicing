@@ -13,6 +13,8 @@ import {
   RotateCcw,
   Search,
   Settings,
+  ShieldCheck,
+  ShieldOff,
   Truck,
   Users,
   Warehouse,
@@ -20,6 +22,7 @@ import {
 import { logoutAction } from "@/actions/auth";
 import { company } from "@/lib/company";
 import { cn } from "@/lib/utils";
+import { can, moduleForPath, type PermissionMap } from "@/lib/permissions";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ActivityTracker } from "@/components/activity-tracker";
 
@@ -33,31 +36,49 @@ const nav = [
   { href: "/returns", label: "Returns / RMA", icon: RotateCcw },
   { href: "/shipments", label: "Shipments", icon: Truck },
   { href: "/search", label: "Search", icon: Search },
+  { href: "/settings/users", label: "Users & roles", icon: ShieldCheck },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 const PRIMARY_HREFS = ["/", "/stock", "/invoices", "/customers"];
-const primaryNav = PRIMARY_HREFS.map((href) => nav.find((item) => item.href === href)!);
-const moreNav = nav.filter((item) => !PRIMARY_HREFS.includes(item.href));
 
-const isActive = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : pathname.startsWith(href);
+// The most specific nav entry wins, so /settings/roles lights up "Users & roles", not "Settings".
+const matches = (pathname: string, href: string) =>
+  href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+const userAdminPaths = ["/settings/users", "/settings/roles"];
+const isActive = (pathname: string, href: string) => {
+  if (href === "/settings/users") return userAdminPaths.some((p) => matches(pathname, p));
+  if (href === "/settings") return matches(pathname, href) && !userAdminPaths.some((p) => matches(pathname, p));
+  return matches(pathname, href);
+};
 
 export function AppShell({
   children,
   userName,
+  roleName,
+  permissions,
 }: {
   children: React.ReactNode;
   userName: string;
+  roleName: string;
+  permissions: PermissionMap;
 }) {
   const pathname = usePathname();
+  const visibleNav = nav.filter((item) => {
+    const navModule = moduleForPath(item.href);
+    return !navModule || can(permissions, navModule);
+  });
+  const primaryNav = visibleNav.filter((item) => PRIMARY_HREFS.includes(item.href));
+  const moreNav = visibleNav.filter((item) => !PRIMARY_HREFS.includes(item.href));
+  const pageModule = moduleForPath(pathname);
+  const allowed = !pageModule || can(permissions, pageModule);
   const [moreOpen, setMoreOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   if (pathname !== menuPath) {
     setMenuPath(pathname);
     setMoreOpen(false);
   }
-  const moreActive = moreNav.some((item) => pathname.startsWith(item.href));
+  const moreActive = moreNav.some((item) => isActive(pathname, item.href));
   const initials = userName
     .trim()
     .split(/\s+/)
@@ -88,7 +109,7 @@ export function AppShell({
             Menu
           </h3>
           <ul className="flex flex-col gap-1">
-            {nav.map((item) => {
+            {visibleNav.map((item) => {
               const active = isActive(pathname, item.href);
               const Icon = item.icon;
               return (
@@ -126,7 +147,7 @@ export function AppShell({
               {userName}
             </div>
             <div className="truncate text-theme-xs text-gray-500 dark:text-gray-400">
-              {company.tradingName}
+              {roleName}
             </div>
           </div>
           <ThemeToggle className="shrink-0 border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03]" />
@@ -166,7 +187,9 @@ export function AppShell({
             </form>
           </div>
         </header>
-        <main className="flex-1 p-4 pb-24 md:p-6 lg:pb-6 print:p-0">{children}</main>
+        <main className="flex-1 p-4 pb-24 md:p-6 lg:pb-6 print:p-0">
+          {allowed ? children : <NoAccess />}
+        </main>
       </div>
 
       <nav className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden dark:border-gray-800 dark:bg-gray-900">
@@ -215,7 +238,7 @@ export function AppShell({
             <ul className="flex flex-col gap-1">
               {moreNav.map((item) => {
                 const Icon = item.icon;
-                const active = pathname.startsWith(item.href);
+                const active = isActive(pathname, item.href);
                 return (
                   <li key={item.href}>
                     <Link
@@ -244,6 +267,18 @@ export function AppShell({
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function NoAccess() {
+  return (
+    <div className="mx-auto mt-16 max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03]">
+      <ShieldOff className="mx-auto h-10 w-10 text-gray-400" />
+      <h1 className="mt-4 text-lg font-semibold text-gray-800 dark:text-white/90">No access</h1>
+      <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
+        Your role doesn&apos;t include this section. Ask an admin to update your permissions.
+      </p>
     </div>
   );
 }

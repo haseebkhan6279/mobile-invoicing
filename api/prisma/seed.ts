@@ -44,14 +44,25 @@ const networks = [
 ];
 
 async function main() {
+  const adminRole = await prisma.role.upsert({
+    where: { name: "Admin" },
+    update: { isAdmin: true },
+    create: {
+      name: "Admin",
+      description: "Full access to every module, including users and roles.",
+      isAdmin: true,
+    },
+  });
+
   const passwordHash = await hash("admin1234", 10);
   await prisma.user.upsert({
     where: { email: "admin@ads.local" },
-    update: { passwordHash, name: "ADS Admin" },
+    update: { passwordHash, name: "ADS Admin", roleId: adminRole.id },
     create: {
       email: "admin@ads.local",
       name: "ADS Admin",
       passwordHash,
+      roleId: adminRole.id,
     },
   });
 

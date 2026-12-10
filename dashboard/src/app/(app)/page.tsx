@@ -9,7 +9,7 @@ import { Table, THead, Th, Td } from "@/components/ui/table";
 import { ClickableRow } from "@/components/ui/clickable-row";
 import { requireUser } from "@/lib/auth-guard";
 import { totalsFromLedger, type LedgerEntry } from "@/lib/ledger";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, ApiError } from "@/lib/api-client";
 import { formatGbp } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 
@@ -28,12 +28,18 @@ type StockUnit = { grade: string; status: string };
 export default async function DashboardPage() {
   const user = await requireUser();
   const firstName = (user.name ?? user.email ?? "there").split(" ")[0];
+  // A role may not cover every module: show empty panels for those instead of failing.
+  const allowed = <T,>(p: Promise<T[]>) =>
+    p.catch((err) => {
+      if (err instanceof ApiError && err.status === 403) return [] as T[];
+      throw err;
+    });
   const [stock, invoices, purchaseOrders, suppliers, shipmentsList] = await Promise.all([
-    apiClient.get<StockUnit[]>("/stock?status=IN_STOCK", user.apiToken),
-    apiClient.get<Invoice[]>("/invoices", user.apiToken),
-    apiClient.get<PurchaseOrder[]>("/purchase-orders", user.apiToken),
-    apiClient.get<Supplier[]>("/suppliers", user.apiToken),
-    apiClient.get<Shipment[]>("/shipments", user.apiToken),
+    allowed(apiClient.get<StockUnit[]>("/stock?status=IN_STOCK", user.apiToken)),
+    allowed(apiClient.get<Invoice[]>("/invoices", user.apiToken)),
+    allowed(apiClient.get<PurchaseOrder[]>("/purchase-orders", user.apiToken)),
+    allowed(apiClient.get<Supplier[]>("/suppliers", user.apiToken)),
+    allowed(apiClient.get<Shipment[]>("/shipments", user.apiToken)),
   ]);
 
   const stockCounts = Object.values(

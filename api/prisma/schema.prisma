@@ -14,7 +14,38 @@ model User {
   email        String   @unique
   name         String
   passwordHash String
+  roleId       String?
+  role         Role?    @relation(fields: [roleId], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
+
+  @@index([roleId])
+}
+
+// A role grants per-module permissions. isAdmin roles bypass the matrix and can do
+// everything (including managing users and roles); they cannot be edited or deleted.
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String?
+  isAdmin     Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  users       User[]
+  permissions RolePermission[]
+}
+
+// One row per (role, module). `module` is a key from api/src/permissions/modules.ts.
+model RolePermission {
+  id        String  @id @default(cuid())
+  roleId    String
+  role      Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  module    String
+  canView   Boolean @default(false)
+  canCreate Boolean @default(false)
+  canEdit   Boolean @default(false)
+  canDelete Boolean @default(false)
+
+  @@unique([roleId, module])
 }
 
 model ActivityLog {

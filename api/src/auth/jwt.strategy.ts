@@ -19,14 +19,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  // Re-checks the user still exists on every request (not just trusting the payload),
-  // so a deleted user's still-unexpired tokens stop working immediately.
+  // Re-loads the user and their role on every request (not just trusting the payload),
+  // so a deleted user's tokens stop working and role changes apply immediately.
   async validate(payload: ApiTokenPayload) {
     if (payload.type !== "access") {
       throw new UnauthorizedException("Invalid token type");
     }
-    const user = await this.users.findById(payload.sub);
+    const user = await this.users.findWithPermissions(payload.sub);
     if (!user) throw new UnauthorizedException("User not found");
-    return { id: user.id, email: user.email, name: user.name };
+    return user;
   }
 }

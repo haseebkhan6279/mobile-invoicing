@@ -1,3 +1,4 @@
+import { PermissionModuleOf } from "../permissions/permissions.decorator";
 import {
   Body,
   Controller,
@@ -24,6 +25,7 @@ import {
 
 @Controller("rma")
 @UseGuards(JwtAuthGuard)
+@PermissionModuleOf("returns")
 export class RmaController {
   constructor(private rma: RmaService) {}
 
