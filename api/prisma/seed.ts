@@ -1,7 +1,13 @@
 import { hash } from "bcryptjs";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
-const prisma = new PrismaClient();
+// The schema uses engineType = "client", which needs a driver adapter (same as
+// PrismaService).
+if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
 
 const grades = [
   { code: "A+", label: "Near new", sortOrder: 1 },
