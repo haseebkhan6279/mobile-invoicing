@@ -23,6 +23,10 @@ const toneMap: Record<string, "slate" | "blue" | "green" | "amber" | "red" | "vi
   SHIPPED: "blue",
   IN_TRANSIT: "violet",
   DELIVERED: "green",
+  IN_REPAIR: "amber",
+  REPAIRED: "green",
+  UNREPAIRABLE: "red",
+  COMPLETED: "slate",
   CREDIT: "red",
   DEBIT: "green",
 };

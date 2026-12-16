@@ -172,6 +172,41 @@ model StockUnit {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
   rmaItems        RmaItem[]
+  repairItems     RepairItem[]
+}
+
+// A repair job: one or more of our own stock units sent to a technician or repair
+// shop together. Booking a unit in moves it to IN_REPAIR (so it can't be sold);
+// finishing it puts it back to IN_STOCK (repaired) or FAULTY (unrepairable) and adds
+// the repair cost to the unit's cost price.
+model Repair {
+  id           String       @id @default(cuid())
+  repairNumber String       @unique
+  repairer     String?
+  notes        String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  items        RepairItem[]
+}
+
+model RepairItem {
+  id             String    @id @default(cuid())
+  repairId       String
+  repair         Repair    @relation(fields: [repairId], references: [id], onDelete: Cascade)
+  stockUnitId    String
+  stockUnit      StockUnit @relation(fields: [stockUnitId], references: [id])
+  fault          String?
+  status         String    @default("IN_REPAIR")
+  costGbp        Float     @default(0)
+  // Unit status before booking in, restored if the item is removed unfinished.
+  previousStatus String
+  gradeBefore    String
+  gradeAfter     String?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([repairId])
+  @@index([stockUnitId])
 }
 
 model Customer {

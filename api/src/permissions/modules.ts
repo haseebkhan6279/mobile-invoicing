@@ -11,6 +11,7 @@ export const PERMISSION_MODULES = [
   { key: "invoices", label: "Invoices" },
   { key: "returns", label: "Returns / RMA" },
   { key: "shipments", label: "Shipments" },
+  { key: "repairs", label: "Repairs" },
   { key: "search", label: "Search" },
   { key: "attachments", label: "Attachments" },
   { key: "activity_logs", label: "Log analytics" },

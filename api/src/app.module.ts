@@ -12,6 +12,7 @@ import { StockModule } from "./stock/stock.module";
 import { SuppliersModule } from "./suppliers/suppliers.module";
 import { RmaModule } from "./rma/rma.module";
 import { ShipmentsModule } from "./shipments/shipments.module";
+import { RepairsModule } from "./repairs/repairs.module";
 import { SearchModule } from "./search/search.module";
 import { ActivityLogsModule } from "./activity-logs/activity-logs.module";
 import { AttachmentsModule } from "./attachments/attachments.module";
@@ -32,6 +33,7 @@ import { HealthController } from "./health.controller";
     SuppliersModule,
     RmaModule,
     ShipmentsModule,
+    RepairsModule,
     SearchModule,
     ActivityLogsModule,
     AttachmentsModule,

@@ -4,6 +4,7 @@ export const STOCK_STATUSES = [
   "SOLD",
   "RMA",
   "FAULTY",
+  "IN_REPAIR",
 ] as const;
 
 export const PO_STATUSES = [
@@ -49,3 +50,5 @@ export function labelStatus(value: string) {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
 }
+
+export const REPAIR_OUTCOMES = ["REPAIRED", "UNREPAIRABLE"] as const;

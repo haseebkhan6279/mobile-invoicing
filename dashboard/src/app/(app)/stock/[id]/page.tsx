@@ -9,10 +9,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { requireUser } from "@/lib/auth-guard";
-import { ApiError } from "@/lib/api-client";
+import { getMe } from "@/lib/auth-guard";
+import { apiClient, ApiError } from "@/lib/api-client";
+import { can } from "@/lib/permissions";
+import { formatDate } from "@/lib/utils";
 import { getLookups } from "@/lib/lookups";
 import { formatGbp } from "@/lib/money";
+
+type RepairHistoryRow = {
+  id: string;
+  status: string;
+  fault: string | null;
+  costGbp: number;
+  createdAt: string;
+  repair: { id: string; repairNumber: string; repairer: string | null };
+};
 
 export default async function StockUnitPage({
   params,
@@ -21,7 +32,8 @@ export default async function StockUnitPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
-  const { apiToken } = await requireUser();
+  const me = await getMe();
+  const apiToken = me.apiToken;
   const { id } = await params;
   const { ok, error } = await searchParams;
   let unit: Awaited<ReturnType<typeof getStockUnit>>;
@@ -32,6 +44,12 @@ export default async function StockUnitPage({
     throw err;
   }
   const lookups = await getLookups(apiToken);
+  // Tolerate an API without the repairs module yet (the API deploys separately).
+  const repairHistory = await apiClient
+    .get<RepairHistoryRow[]>(`/repairs/by-unit/${id}`, apiToken)
+    .catch(() => [] as RepairHistoryRow[]);
+  const canSendToRepair =
+    can(me.permissions, "repairs", "create") && ["IN_STOCK", "FAULTY", "RMA"].includes(unit.status);
 
   return (
     <div className="space-y-6">
@@ -66,6 +84,39 @@ export default async function StockUnitPage({
           </div>
         </Card>
       </div>
+
+      {canSendToRepair || repairHistory.length ? (
+        <Card>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-medium">Repairs</h2>
+            {canSendToRepair ? (
+              <Link
+                className="text-sm font-medium text-brand-500 hover:underline dark:text-sky-400"
+                href={`/repairs/new?unit=${unit.id}`}
+              >
+                Send to repair
+              </Link>
+            ) : null}
+          </div>
+          {repairHistory.length ? (
+            <ul className="mt-3 divide-y divide-slate-100 text-sm dark:divide-slate-800">
+              {repairHistory.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
+                  <Link className="text-brand-500 hover:underline dark:text-sky-400" href={`/repairs/${r.repair.id}`}>
+                    {r.repair.repairNumber}
+                  </Link>
+                  <span>{formatDate(r.createdAt)}</span>
+                  <span className="text-slate-500 dark:text-slate-400">{r.fault || "No fault noted"}</span>
+                  <StatusBadge status={r.status} />
+                  {r.status !== "IN_REPAIR" ? <span>{formatGbp(r.costGbp)}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">No repairs yet.</p>
+          )}
+        </Card>
+      ) : null}
 
       <Card>
         <h2 className="mb-4 font-medium">Edit stock unit</h2>
@@ -128,8 +179,8 @@ export default async function StockUnitPage({
             </div>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Status changes (reserved, sold, RMA, faulty) happen automatically from invoices and
-            returns, and aren&rsquo;t editable here.
+            Status changes (reserved, sold, RMA, faulty, in repair) happen automatically from invoices,
+            returns and repairs, and aren&rsquo;t editable here.
           </p>
           <SubmitButton pendingText="Saving…">Save</SubmitButton>
         </form>

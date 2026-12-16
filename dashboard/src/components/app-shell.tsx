@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   ShieldOff,
   Truck,
+  Wrench,
   Users,
   Warehouse,
 } from "lucide-react";
@@ -35,6 +36,7 @@ const nav = [
   { href: "/invoices", label: "Invoices", icon: FileText },
   { href: "/returns", label: "Returns / RMA", icon: RotateCcw },
   { href: "/shipments", label: "Shipments", icon: Truck },
+  { href: "/repairs", label: "Repairs", icon: Wrench },
   { href: "/search", label: "Search", icon: Search },
   { href: "/settings/users", label: "Users & roles", icon: ShieldCheck },
   { href: "/settings", label: "Settings", icon: Settings },

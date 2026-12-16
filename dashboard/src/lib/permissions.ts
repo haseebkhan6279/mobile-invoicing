@@ -10,6 +10,7 @@ export const PERMISSION_MODULES = [
   { key: "invoices", label: "Invoices", routes: ["/invoices"] },
   { key: "returns", label: "Returns / RMA", routes: ["/returns"] },
   { key: "shipments", label: "Shipments", routes: ["/shipments"] },
+  { key: "repairs", label: "Repairs", routes: ["/repairs"] },
   { key: "search", label: "Search", routes: ["/search"] },
   { key: "attachments", label: "Attachments", routes: ["/attachments"] },
   { key: "activity_logs", label: "Log analytics", routes: ["/log-analytics"] },
