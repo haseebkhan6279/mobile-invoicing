@@ -54,6 +54,13 @@ export default async function RepairDetailPage({
   const open = repair.items.filter((i) => i.status === "IN_REPAIR");
   const totalCost = repair.items.reduce((sum, i) => sum + i.costGbp, 0);
   const count = (s: string) => repair.items.filter((i) => i.status === s).length;
+  // Parts fitted across the job, totalled by name (e.g. Battery ×5).
+  const partTotals = new Map<string, number>();
+  for (const p of repair.items.flatMap((i) => i.parts ?? [])) {
+    partTotals.set(p.name, (partTotals.get(p.name) ?? 0) + p.quantity);
+  }
+  const partsFitted =
+    [...partTotals].map(([name, qty]) => (qty > 1 ? `${name} ×${qty}` : name)).join(", ") || "—";
 
   return (
     <div className="space-y-6">
@@ -63,12 +70,13 @@ export default async function RepairDetailPage({
       />
       <Notice ok={ok} error={error} />
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {[
           ["Units", repair.items.length],
           ["Open", open.length],
           ["Repaired / unrepairable", `${count("REPAIRED")} / ${count("UNREPAIRABLE")}`],
           ["Repair cost", formatGbp(totalCost)],
+          ["Parts fitted", partsFitted],
         ].map(([label, value]) => (
           <Card key={label}>
             <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
