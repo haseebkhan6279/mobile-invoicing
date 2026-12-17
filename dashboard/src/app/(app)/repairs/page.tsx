@@ -18,6 +18,8 @@ type RepairRow = {
   repairedCount: number;
   unrepairableCount: number;
   totalCostGbp: number;
+  // Missing from an API older than the parts list.
+  partsFitted?: { name: string; quantity: number }[];
   status: string;
   createdAt: string;
 };
@@ -41,6 +43,8 @@ export default async function RepairsPage({
   );
   const progress = (r: RepairRow) =>
     `${r.repairedCount} repaired · ${r.unrepairableCount} unrepairable · ${r.openCount} open`;
+  const partsText = (r: RepairRow) =>
+    (r.partsFitted ?? []).map((p) => (p.quantity > 1 ? `${p.name} ×${p.quantity}` : p.name)).join(", ");
 
   return (
     <div>
@@ -80,6 +84,7 @@ export default async function RepairsPage({
               <Th>Repairer</Th>
               <Th>Units</Th>
               <Th>Progress</Th>
+              <Th>Parts fitted</Th>
               <Th>Repair cost</Th>
               <Th>Status</Th>
               <Th>Booked in</Th>
@@ -96,6 +101,7 @@ export default async function RepairsPage({
                 <Td>{r.repairer || "—"}</Td>
                 <Td>{r.unitCount}</Td>
                 <Td className="text-xs text-slate-500 dark:text-slate-400">{progress(r)}</Td>
+                <Td className="text-xs">{partsText(r) || "—"}</Td>
                 <Td>{formatGbp(r.totalCostGbp)}</Td>
                 <Td>
                   <StatusBadge status={r.status} />
@@ -105,7 +111,7 @@ export default async function RepairsPage({
             ))}
             {!repairs.length ? (
               <tr>
-                <Td colSpan={7} className="py-8 text-center text-slate-500">
+                <Td colSpan={8} className="py-8 text-center text-slate-500">
                   No repairs yet.
                 </Td>
               </tr>
@@ -121,7 +127,7 @@ export default async function RepairsPage({
             title={r.repairNumber}
             subtitle={`${r.unitCount} unit(s)${r.repairer ? ` · ${r.repairer}` : ""}`}
             trailing={<StatusBadge status={r.status} />}
-            meta={progress(r)}
+            meta={[progress(r), partsText(r)].filter(Boolean).join(" · ")}
           />
         ))}
         {!repairs.length ? (

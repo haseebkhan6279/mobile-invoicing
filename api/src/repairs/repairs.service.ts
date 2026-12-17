@@ -28,11 +28,18 @@ export class RepairsService {
 
   async listRepairs(status?: string) {
     const repairs = await this.prisma.repair.findMany({
-      include: { items: { select: { status: true, costGbp: true } } },
+      include: {
+        items: { select: { status: true, costGbp: true, parts: { select: { name: true, quantity: true } } } },
+      },
       orderBy: { createdAt: "desc" },
     });
     const rows = repairs.map(({ items, ...repair }) => {
       const open = items.filter((i) => i.status === "IN_REPAIR").length;
+      // Parts fitted across the whole job, totalled by name (e.g. Battery ×5).
+      const partTotals = new Map<string, number>();
+      for (const p of items.flatMap((i) => i.parts)) {
+        partTotals.set(p.name, (partTotals.get(p.name) ?? 0) + p.quantity);
+      }
       return {
         ...repair,
         unitCount: items.length,
@@ -41,6 +48,7 @@ export class RepairsService {
         unrepairableCount: items.filter((i) => i.status === "UNREPAIRABLE").length,
         totalCostGbp: roundMoney(items.reduce((sum, i) => sum + i.costGbp, 0)),
         status: open ? "IN_REPAIR" : "COMPLETED",
+        partsFitted: [...partTotals].map(([name, quantity]) => ({ name, quantity })),
       };
     });
     return status ? rows.filter((r) => r.status === status) : rows;
