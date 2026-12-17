@@ -194,7 +194,16 @@ body {
   margin: 10mm;
 }
 
+/* Stock labels print on 62 × 29 mm label stock, not A4. */
+@page label {
+  size: 62mm 29mm;
+  margin: 0;
+}
+
 @media print {
+  .print-label {
+    page: label;
+  }
   .no-print {
     display: none !important;
   }

@@ -62,6 +62,14 @@ export default async function StockUnitPage({
         action={{ href: `/stock/add`, label: "Add stock" }}
       />
       <Notice ok={ok} error={error} />
+      <div className="no-print">
+        <Link
+          href={`/stock/${unit.id}/label`}
+          className="inline-flex h-11 items-center rounded-lg border border-gray-300 bg-white px-4 text-theme-sm font-medium text-gray-700 shadow-theme-xs transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03]"
+        >
+          Print label
+        </Link>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
