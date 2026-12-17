@@ -162,7 +162,17 @@ export class InvoicesService {
       include: {
         customer: true,
         lines: { orderBy: { sortOrder: "asc" } },
-        stockUnits: true,
+        // Latest finished repair per unit, so the invoice page can show parts fitted.
+        stockUnits: {
+          include: {
+            repairItems: {
+              where: { status: "REPAIRED" },
+              orderBy: { completedAt: "desc" },
+              take: 1,
+              select: { parts: { select: { name: true, quantity: true } } },
+            },
+          },
+        },
         shipments: true,
         payments: {
           orderBy: { paidAt: "desc" },

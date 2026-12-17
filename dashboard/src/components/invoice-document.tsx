@@ -59,7 +59,12 @@ export type InvoiceDoc = {
     supplierNote?: string | null;
     imeiNotes?: unknown;
   }[];
-  stockUnits: { imei: string; invoiceLineId: string | null }[];
+  stockUnits: {
+    imei: string;
+    invoiceLineId: string | null;
+    // Latest finished repair (missing from an API older than repair parts).
+    repairItems?: { parts: { name: string; quantity: number }[] }[];
+  }[];
   installments?: { dueDate: Date | string; status: string }[];
   /** Payments made against the invoice; one with an RMA is a credit note spent on it. */
   payments?: { amountGbp: number; rma?: { rmaNumber: string } | null }[];
@@ -107,6 +112,17 @@ export function InvoiceDocument({
   );
   const totals = invoiceTotals(invoice);
   const deductions = invoiceDeductions(invoice);
+  // IMEI → parts fitted on its latest repair; shown on screen only, never printed.
+  const repairedParts = new Map<string, string>();
+  for (const unit of invoice.stockUnits) {
+    const parts = unit.repairItems?.[0]?.parts ?? [];
+    if (parts.length) {
+      repairedParts.set(
+        unit.imei,
+        parts.map((p) => (p.quantity > 1 ? `${p.name} ×${p.quantity}` : p.name)).join(", "),
+      );
+    }
+  }
   const profit = invoiceProfit(invoice);
   const dueDate = invoiceDueDate(invoice);
   const tone = invoiceVisualTone(invoice.status, totals.dueGbp, dueDate);
@@ -336,10 +352,14 @@ export function InvoiceDocument({
                     <ul className="no-print mt-1 space-y-0.5 text-[11px] text-slate-500">
                       {line.imeis.map((imei) => {
                         const note = imeiNotes[imei];
+                        const repaired = repairedParts.get(imei);
                         return (
                           <li key={imei} className="font-mono">
                             {imei}
                             {note ? <span className="font-sans"> · {note}</span> : null}
+                            {repaired ? (
+                              <span className="font-sans text-amber-700 dark:text-amber-400"> · Repaired: {repaired}</span>
+                            ) : null}
                           </li>
                         );
                       })}
