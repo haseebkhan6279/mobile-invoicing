@@ -22,6 +22,9 @@ type RepairHistoryRow = {
   fault: string | null;
   costGbp: number;
   createdAt: string;
+  // Missing from an API older than the parts list.
+  labourGbp?: number;
+  parts?: { id: string; name: string; costGbp: number; quantity: number }[];
   repair: { id: string; repairNumber: string; repairer: string | null };
 };
 
@@ -109,6 +112,17 @@ export default async function StockUnitPage({
                   <span className="text-slate-500 dark:text-slate-400">{r.fault || "No fault noted"}</span>
                   <StatusBadge status={r.status} />
                   {r.status !== "IN_REPAIR" ? <span>{formatGbp(r.costGbp)}</span> : null}
+                  {r.parts?.length || r.labourGbp ? (
+                    <div className="w-full text-xs text-slate-500 dark:text-slate-400">
+                      {[
+                        ...(r.parts ?? []).map(
+                          (p) =>
+                            `${p.name}${p.quantity > 1 ? ` ×${p.quantity}` : ""} ${formatGbp(p.costGbp * p.quantity)}`,
+                        ),
+                        ...(r.labourGbp ? [`Labour ${formatGbp(r.labourGbp)}`] : []),
+                      ].join(" · ")}
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
