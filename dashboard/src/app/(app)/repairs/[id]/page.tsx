@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addRepairItems, deleteRepair, removeRepairItem, updateRepair } from "@/actions/repairs";
 import { Notice } from "@/components/notice";
@@ -69,6 +70,14 @@ export default async function RepairDetailPage({
         description={`${repair.repairer || "No repairer set"} · booked in ${formatDate(repair.createdAt)}`}
       />
       <Notice ok={ok} error={error} />
+      <div className="no-print">
+        <Link
+          href={`/repairs/${repair.id}/print`}
+          className="inline-flex h-11 items-center rounded-lg border border-gray-300 bg-white px-4 text-theme-sm font-medium text-gray-700 shadow-theme-xs transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03]"
+        >
+          Print repair sheet
+        </Link>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {[
