@@ -2,7 +2,7 @@ import { PermissionModuleOf, RequirePermission } from "../permissions/permission
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { RepairsService } from "./repairs.service";
-import { BookInUnitsDto, CompleteItemsDto, CreateRepairDto, UpdateRepairDto } from "./dto/repair.dto";
+import { BookInUnitsDto, CompleteItemsDto, CreateRepairDto, RepairPartDto, UpdateRepairDto } from "./dto/repair.dto";
 
 @Controller("repairs")
 @UseGuards(JwtAuthGuard)
@@ -20,6 +20,27 @@ export class RepairsController {
   @Get("by-unit/:stockUnitId")
   byUnit(@Param("stockUnitId") stockUnitId: string) {
     return this.repairs.historyForUnit(stockUnitId);
+  }
+
+  // Parts price list. Declared before ":id" so "parts" isn't taken as a repair id.
+  @Get("parts")
+  parts(@Query("all") all?: string) {
+    return this.repairs.listParts(all === "1");
+  }
+
+  @Post("parts")
+  createPart(@Body() dto: RepairPartDto) {
+    return this.repairs.createPart(dto);
+  }
+
+  @Patch("parts/:partId")
+  updatePart(@Param("partId") partId: string, @Body() dto: RepairPartDto) {
+    return this.repairs.updatePart(partId, dto);
+  }
+
+  @Delete("parts/:partId")
+  deletePart(@Param("partId") partId: string) {
+    return this.repairs.deletePart(partId);
   }
 
   @Get(":id")

@@ -1,4 +1,5 @@
-import { IsArray, IsIn, IsNumber, IsOptional, IsString, Min } from "class-validator";
+import { Type } from "class-transformer";
+import { IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Min, ValidateNested } from "class-validator";
 
 export const REPAIR_ITEM_STATUSES = ["IN_REPAIR", "REPAIRED", "UNREPAIRABLE"] as const;
 export const REPAIR_OUTCOMES = ["REPAIRED", "UNREPAIRABLE"] as const;
@@ -49,7 +50,19 @@ export class CompleteItemsDto {
   @IsIn(REPAIR_OUTCOMES)
   outcome: (typeof REPAIR_OUTCOMES)[number];
 
-  // Cost per unit, added to each unit's cost price.
+  // Parts fitted to every ticked unit (bulk: same fix on each).
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => FinishPartDto)
+  parts?: FinishPartDto[];
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  labourGbpEach?: number;
+
+  // Legacy flat cost per unit, treated as labour when no labour is given.
   @IsOptional()
   @IsNumber()
   @Min(0)
@@ -58,4 +71,42 @@ export class CompleteItemsDto {
   @IsOptional()
   @IsString()
   gradeAfter?: string | null;
+}
+
+// A part fitted on finish. partId links to the price list; name/cost are what was
+// actually charged (the price can be overridden for this job).
+export class FinishPartDto {
+  @IsOptional()
+  @IsString()
+  partId?: string | null;
+
+  @IsString()
+  name: string;
+
+  @IsNumber()
+  @Min(0)
+  costGbp: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  quantity?: number;
+}
+
+export class RepairPartDto {
+  @IsString()
+  name: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  costGbp?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
 }

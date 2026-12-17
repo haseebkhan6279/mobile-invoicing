@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { addRepairItems, deleteRepair, removeRepairItem, updateRepair } from "@/actions/repairs";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
-import { RepairCompleteForm, type RepairItemRow } from "@/components/repair-complete-form";
+import { RepairCompleteForm, type RepairItemRow, type RepairPart } from "@/components/repair-complete-form";
 import { ActionForm } from "@/components/ui/action-form";
 import { Card } from "@/components/ui/card";
 import { ConfirmSubmitButton } from "@/components/ui/confirm-submit-button";
@@ -43,7 +43,11 @@ export default async function RepairDetailPage({
     if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
   }
-  const lookups = await getLookups(me.apiToken);
+  const [lookups, parts] = await Promise.all([
+    getLookups(me.apiToken),
+    // An API without the parts list yet still shows the page.
+    apiClient.get<RepairPart[]>("/repairs/parts", me.apiToken).catch(() => [] as RepairPart[]),
+  ]);
   const canEdit = can(me.permissions, "repairs", "edit");
   const canDelete = can(me.permissions, "repairs", "delete");
 
@@ -79,6 +83,7 @@ export default async function RepairDetailPage({
           repairId={repair.id}
           items={repair.items}
           grades={lookups.grades}
+          parts={parts}
           canEdit={canEdit}
         />
         {/* Targets of each row's Remove button (forms can't nest in the bulk form). */}

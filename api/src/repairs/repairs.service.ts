@@ -4,7 +4,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { nextNumberTx } from "../common/numbers";
 import { normalizeScannedImei, parseImeis } from "../common/imei";
 import { roundMoney } from "../common/money";
-import { BookInUnitsDto, CompleteItemsDto, CreateRepairDto, UpdateRepairDto } from "./dto/repair.dto";
+import { BookInUnitsDto, CompleteItemsDto, CreateRepairDto, RepairPartDto, UpdateRepairDto } from "./dto/repair.dto";
 
 // Stock statuses a unit may be booked in from. SOLD/RESERVED units aren't ours to
 // repair, and IN_REPAIR ones are already on a job.
@@ -12,7 +12,7 @@ const BOOKABLE_STATUSES = ["IN_STOCK", "FAULTY", "RMA"];
 
 const detailInclude = {
   items: {
-    include: { stockUnit: { include: { supplier: true } } },
+    include: { stockUnit: { include: { supplier: true } }, parts: true },
     orderBy: { createdAt: "asc" },
   },
 } satisfies Prisma.RepairInclude;
@@ -56,7 +56,7 @@ export class RepairsService {
   historyForUnit(stockUnitId: string) {
     return this.prisma.repairItem.findMany({
       where: { stockUnitId },
-      include: { repair: { select: { id: true, repairNumber: true, repairer: true } } },
+      include: { repair: { select: { id: true, repairNumber: true, repairer: true } }, parts: true },
       orderBy: { createdAt: "desc" },
     });
   }
@@ -95,7 +95,16 @@ export class RepairsService {
   async completeItems(id: string, input: CompleteItemsDto) {
     const itemIds = [...new Set(input.itemIds ?? [])];
     if (!itemIds.length) throw new BadRequestException("Select at least one unit.");
-    const cost = roundMoney(Number(input.costGbpEach) || 0);
+    const parts = (input.parts ?? [])
+      .map((p) => ({
+        partId: clean(p.partId),
+        name: (p.name ?? "").trim(),
+        costGbp: roundMoney(Number(p.costGbp) || 0),
+        quantity: Math.max(1, Math.floor(Number(p.quantity) || 1)),
+      }))
+      .filter((p) => p.name);
+    const labour = roundMoney(Number(input.labourGbpEach ?? input.costGbpEach) || 0);
+    const cost = roundMoney(parts.reduce((sum, p) => sum + p.costGbp * p.quantity, 0) + labour);
     const gradeAfter = input.outcome === "REPAIRED" ? clean(input.gradeAfter) : null;
 
     await this.prisma.$transaction(async (tx) => {
@@ -114,7 +123,14 @@ export class RepairsService {
       for (const item of items) {
         await tx.repairItem.update({
           where: { id: item.id },
-          data: { status: input.outcome, costGbp: cost, gradeAfter, completedAt: now },
+          data: {
+            status: input.outcome,
+            costGbp: cost,
+            labourGbp: labour,
+            gradeAfter,
+            completedAt: now,
+            parts: { create: parts },
+          },
         });
         await tx.stockUnit.update({
           where: { id: item.stockUnitId },
@@ -156,6 +172,58 @@ export class RepairsService {
       ),
       this.prisma.repair.delete({ where: { id } }),
     ]);
+    return { id };
+  }
+
+  // ---- Parts price list ----
+
+  listParts(includeInactive = false) {
+    return this.prisma.repairPart.findMany({
+      where: includeInactive ? {} : { active: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    });
+  }
+
+  async createPart(input: RepairPartDto) {
+    const name = clean(input.name);
+    if (!name) throw new BadRequestException("Part name is required.");
+    if (await this.prisma.repairPart.findUnique({ where: { name } })) {
+      throw new ConflictException(`A part called "${name}" already exists.`);
+    }
+    let sortOrder = input.sortOrder;
+    if (sortOrder === undefined || sortOrder === null) {
+      const last = await this.prisma.repairPart.aggregate({ _max: { sortOrder: true } });
+      sortOrder = (last._max.sortOrder ?? 0) + 10;
+    }
+    return this.prisma.repairPart.create({
+      data: { name, costGbp: roundMoney(Number(input.costGbp) || 0), sortOrder },
+    });
+  }
+
+  async updatePart(id: string, input: Partial<RepairPartDto>) {
+    const part = await this.prisma.repairPart.findUnique({ where: { id } });
+    if (!part) throw new NotFoundException("Part not found");
+    const name = input.name !== undefined ? clean(input.name) : part.name;
+    if (!name) throw new BadRequestException("Part name is required.");
+    if (name !== part.name && (await this.prisma.repairPart.findUnique({ where: { name } }))) {
+      throw new ConflictException(`A part called "${name}" already exists.`);
+    }
+    return this.prisma.repairPart.update({
+      where: { id },
+      data: {
+        name,
+        ...(input.costGbp !== undefined ? { costGbp: roundMoney(Number(input.costGbp) || 0) } : {}),
+        ...(input.active !== undefined ? { active: input.active } : {}),
+        ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+      },
+    });
+  }
+
+  // Fitted parts keep their copied name/cost, so deleting only unlinks them.
+  async deletePart(id: string) {
+    const part = await this.prisma.repairPart.findUnique({ where: { id } });
+    if (!part) throw new NotFoundException("Part not found");
+    await this.prisma.repairPart.delete({ where: { id } });
     return { id };
   }
 

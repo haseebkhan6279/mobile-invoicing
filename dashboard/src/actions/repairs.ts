@@ -11,6 +11,16 @@ function imeisFrom(formData: FormData) {
   return parseImeis(String(formData.get("imeis") ?? ""));
 }
 
+// The finish form sends its chosen parts as one JSON field.
+function partsFrom(formData: FormData) {
+  try {
+    const parsed = JSON.parse(String(formData.get("parts") ?? "[]"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function stockUnitIdsFrom(formData: FormData) {
   return formData.getAll("stockUnitIds").map(String).filter(Boolean);
 }
@@ -69,7 +79,8 @@ export async function completeRepairItems(formData: FormData) {
       {
         itemIds,
         outcome,
-        costGbpEach: toNumber(formData.get("costGbpEach")),
+        parts: partsFrom(formData),
+        labourGbpEach: toNumber(formData.get("labourGbpEach")),
         gradeAfter: toOptionalString(formData.get("gradeAfter")),
       },
       apiToken,
@@ -130,4 +141,58 @@ export async function deleteRepair(formData: FormData) {
   revalidatePath("/repairs");
   revalidatePath("/stock");
   redirect("/repairs?ok=Repair deleted");
+}
+
+// ---- Parts price list ----
+
+function partBody(formData: FormData) {
+  const sort = String(formData.get("sortOrder") ?? "").trim();
+  return {
+    name: String(formData.get("name") ?? "").trim(),
+    costGbp: toNumber(formData.get("costGbp")),
+    ...(sort ? { sortOrder: Number(sort) } : {}),
+  };
+}
+
+export async function createRepairPart(formData: FormData) {
+  const { apiToken } = await requireUser();
+  try {
+    await apiClient.post("/repairs/parts", partBody(formData), apiToken);
+  } catch (err) {
+    if (err instanceof ApiError) return { error: err.message };
+    throw err;
+  }
+  revalidatePath("/repairs/parts");
+  redirect("/repairs/parts?ok=Part added");
+}
+
+export async function updateRepairPart(formData: FormData) {
+  const { apiToken } = await requireUser();
+  const id = String(formData.get("id") ?? "");
+  const active = formData.getAll("active").map(String);
+  try {
+    await apiClient.patch(
+      `/repairs/parts/${id}`,
+      { ...partBody(formData), ...(active.length ? { active: active.includes("1") } : {}) },
+      apiToken,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) return { error: err.message };
+    throw err;
+  }
+  revalidatePath("/repairs/parts");
+  redirect("/repairs/parts?ok=Part saved");
+}
+
+export async function deleteRepairPart(formData: FormData) {
+  const { apiToken } = await requireUser();
+  const id = String(formData.get("id") ?? "");
+  try {
+    await apiClient.delete(`/repairs/parts/${id}`, apiToken);
+  } catch (err) {
+    if (err instanceof ApiError) redirect(`/repairs/parts?error=${encodeURIComponent(err.message)}`);
+    throw err;
+  }
+  revalidatePath("/repairs/parts");
+  redirect("/repairs/parts?ok=Part removed");
 }

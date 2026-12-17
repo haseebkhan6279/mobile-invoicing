@@ -65,6 +65,12 @@ export default async function RepairsPage({
             {f.label}
           </Link>
         ))}
+        <Link
+          href="/repairs/parts"
+          className="ml-auto rounded-lg border border-slate-200 px-3 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          Parts &amp; rates
+        </Link>
       </div>
       <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white lg:block dark:border-slate-800 dark:bg-slate-900">
         <Table>

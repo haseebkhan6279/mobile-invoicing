@@ -202,11 +202,40 @@ model RepairItem {
   previousStatus String
   gradeBefore    String
   gradeAfter     String?
+  // Labour charged per unit; costGbp = parts total + labour.
+  labourGbp      Float     @default(0)
+  parts          RepairItemPart[]
   completedAt    DateTime?
   createdAt      DateTime  @default(now())
 
   @@index([repairId])
   @@index([stockUnitId])
+}
+
+// Price list of repair parts (battery, screen, …) offered when finishing repairs.
+model RepairPart {
+  id        String           @id @default(cuid())
+  name      String           @unique
+  costGbp   Float            @default(0)
+  active    Boolean          @default(true)
+  sortOrder Int              @default(0)
+  createdAt DateTime         @default(now())
+  usages    RepairItemPart[]
+}
+
+// A part fitted to one repaired unit. Name and cost are copied at finish time, so
+// later price-list changes don't rewrite history.
+model RepairItemPart {
+  id           String      @id @default(cuid())
+  repairItemId String
+  repairItem   RepairItem  @relation(fields: [repairItemId], references: [id], onDelete: Cascade)
+  partId       String?
+  part         RepairPart? @relation(fields: [partId], references: [id], onDelete: SetNull)
+  name         String
+  costGbp      Float
+  quantity     Int         @default(1)
+
+  @@index([repairItemId])
 }
 
 model Customer {
